@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#03040d">
+  <title>Space Escape</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Chakra+Petch:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="flash" aria-hidden="true"></div>
+
+  <div id="webgl-error" class="panel hidden">
+    <h2>3D graphics aren't available</h2>
+    <p>Space Escape needs WebGL. Try a recent version of Chrome, Edge, Firefox or Safari, and make sure hardware acceleration is on.</p>
+  </div>
+
+  <!-- ================= HOME ================= -->
+  <section class="screen" id="screen-home">
+    <header class="topbar">
+      <div class="status" id="server-status" title="Backend connection"><i></i><span>Checking server…</span></div>
+      <button class="chip" id="btn-account">Sign in</button>
+    </header>
+    <div class="home-main">
+      <h1 class="title" aria-label="Space Escape"><span class="t1">Space</span><span class="t2">Escape</span></h1>
+      <p class="tagline">Outrun the debris field. Stay alive as long as you can.</p>
+      <div class="best"><small>Personal best</small><strong id="home-best">0</strong></div>
+      <nav class="menu" aria-label="Main menu">
+        <button class="btn primary" id="btn-play">Play now</button>
+        <button class="btn" data-go="how">How to play</button>
+        <button class="btn" id="btn-leaderboard">Leaderboard</button>
+        <button class="btn" data-go="settings">Settings</button>
+      </nav>
+    </div>
+  </section>
+
+  <!-- ================= HOW TO PLAY ================= -->
+  <section class="screen hidden" id="screen-how">
+    <div class="panel wide">
+      <h2>How to play</h2>
+      <p class="lead">Your ship never stops moving. Steer through the field, grab coins and power-ups, and survive as the pace climbs every 20 seconds.</p>
+      <div class="cols">
+        <div>
+          <h3>Controls</h3>
+          <ul class="plain">
+            <li><kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> to steer</li>
+            <li><kbd>Space</kbd> triggers a 2-second boost (7-second recharge). Boosting is faster and earns more distance points, but leaves less time to react.</li>
+            <li><kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
+            <li>On a touch screen, use the stick on the left and the Boost button on the right.</li>
+          </ul>
+          <h3>Scoring</h3>
+          <ul class="plain">
+            <li>10 points per second survived, plus distance travelled.</li>
+            <li>50 points per coin, 25 per obstacle you fly past.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Hazards</h3>
+          <ul class="plain">
+            <li><b>Asteroids</b> are large and spinning.</li>
+            <li><b>Space mines</b> drift and hit hard.</li>
+            <li><b>Laser barriers</b> sweep across the lane.</li>
+            <li><b>Enemy ships</b> hold back and fire at you.</li>
+            <li><b>Meteor showers</b> arrive in diagonal streams.</li>
+          </ul>
+          <h3>Power-ups</h3>
+          <ul class="plain dots">
+            <li style="--c:#2de2ff"><b>Shield</b> absorbs one hit.</li>
+            <li style="--c:#ffa62b"><b>Speed boost</b> for 6 seconds.</li>
+            <li style="--c:#b36bff"><b>Magnet</b> pulls in nearby coins for 8 seconds.</li>
+            <li style="--c:#3dff8b"><b>Health pack</b> restores 35 health.</li>
+            <li style="--c:#ff3d9a"><b>Double score</b> for 10 seconds.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn primary" data-play>Play now</button></div>
+    </div>
+  </section>
+
+  <!-- ================= LEADERBOARD ================= -->
+  <section class="screen hidden" id="screen-leaderboard">
+    <div class="panel">
+      <h2>Leaderboard</h2>
+      <p class="muted" id="lb-note">Top pilots by personal best.</p>
+      <div id="lb-state" class="state hidden" role="status"></div>
+      <ol id="lb-list" class="lb"></ol>
+      <div class="actions"><button class="btn" data-back>Back</button><button class="btn" id="lb-refresh">Refresh</button></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section class="screen hidden" id="screen-settings">
+    <div class="panel">
+      <h2>Settings</h2>
+      <div class="setting"><div><b>Sound effects</b><small>Synthesised beeps and booms.</small></div>
+        <button class="toggle" id="set-sound" role="switch" aria-checked="true"><i></i></button></div>
+      <div class="setting"><div><b>Touch controls</b><small>Show the on-screen stick and boost button.</small></div>
+        <button class="toggle" id="set-touch" role="switch" aria-checked="false"><i></i></button></div>
+      <div class="setting"><div><b>Graphics</b><small>Choose Low if the game stutters.</small></div>
+        <div class="seg" id="set-quality"><button data-q="high">High</button><button data-q="low">Low</button></div></div>
+      <div class="setting"><div><b>Server</b><small id="set-api">–</small></div></div>
+      <div class="actions"><button class="btn" data-back>Back</button></div>
+    </div>
+  </section>
+
+  <!-- ================= PAUSE ================= -->
+  <section class="screen hidden" id="screen-pause">
+    <div class="panel narrow">
+      <h2>Paused</h2>
+      <div class="stack">
+        <button class="btn primary" id="btn-resume">Resume</button>
+        <button class="btn" id="btn-restart-pause">Restart</button>
+        <button class="btn" id="btn-menu-pause">Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME OVER ================= -->
+  <section class="screen hidden" id="screen-over">
+    <div class="panel">
+      <h2 class="over-title">Game over</h2>
+      <div id="new-best" class="badge hidden">New high score</div>
+      <div class="result">
+        <div><small>Final score</small><strong id="over-score">0</strong></div>
+        <div><small>Distance</small><span id="over-dist">0 m</span></div>
+        <div><small>Personal best</small><span id="over-best">0</span></div>
+        <div><small>Coins / level</small><span id="over-extra">0 / 1</span></div>
+      </div>
+      <div class="save" id="over-save" role="status"></div>
+      <div class="actions wrap">
+        <button class="btn primary" id="btn-restart">Restart</button>
+        <button class="btn" id="btn-menu">Main menu</button>
+        <button class="btn hidden" id="btn-save-action"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= HUD ================= -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div class="stat big"><small>Score</small><b id="hud-score">0</b></div>
+      <div class="stat"><small>Distance</small><b id="hud-dist">0 m</b></div>
+      <div class="stat"><small>Level</small><b id="hud-level">1</b></div>
+    </div>
+    <div class="hud-center">
+      <div class="health" role="progressbar" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><div id="hud-health"></div><span id="hud-health-text">100</span></div>
+      <div id="powerups"></div>
+    </div>
+    <div class="hud-right"><button class="icon-btn" id="btn-pause" aria-label="Pause">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button></div>
+    <div class="hud-bottom"><div class="boost"><div id="boost-fill"></div><span id="boost-label">Boost ready</span></div></div>
+    <div id="level-banner"></div>
+  </div>
+
+  <!-- ================= TOUCH CONTROLS ================= -->
+  <div id="touch" class="hidden">
+    <div id="joy" aria-label="Steering stick"><div id="joy-knob"></div></div>
+    <button id="btn-boost" aria-label="Boost">Boost</button>
+  </div>
+
+  <!-- ================= SIGN IN ================= -->
+  <div id="auth" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="panel narrow">
+      <h2 id="auth-title">Sign in</h2>
+      <div class="seg tabs" id="auth-tabs"><button data-tab="login" class="on">Sign in</button><button data-tab="register">Create account</button></div>
+      <form id="auth-form" autocomplete="on" novalidate>
+        <label>Username<input id="auth-user" name="username" autocomplete="username" maxlength="20" required></label>
+        <label>Password<input id="auth-pass" name="password" type="password" autocomplete="current-password" maxlength="64" required></label>
+        <p class="hint" id="auth-hint">Letters, numbers and underscores. 3–20 characters. Password: 6 or more.</p>
+        <p class="error hidden" id="auth-error" role="alert"></p>
+        <div class="actions"><button type="button" class="btn" id="auth-cancel">Cancel</button><button type="submit" class="btn primary" id="auth-submit">Sign in</button></div>
+      </form>
+      <button class="linkish" id="auth-signout" hidden>Sign out of this account</button>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="config.js"></script>
+  <script src="effects.js"></script>
+  <script src="spaceship.js"></script>
+  <script src="obstacles.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

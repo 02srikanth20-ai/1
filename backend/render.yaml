@@ -1,0 +1,43 @@
+# Render Blueprint: PostgreSQL + FastAPI backend + static frontend.
+# This file must sit in the ROOT of your Git repository for "New > Blueprint".
+# (A copy is kept in backend/ to match the requested folder layout.)
+databases:
+  - name: space-escape-db
+    databaseName: space_escape
+    user: space_escape
+    plan: free
+
+services:
+  # ---- Backend (FastAPI) ----
+  - type: web
+    name: space-escape-api
+    runtime: python
+    rootDir: backend
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DATABASE_URL
+        fromDatabase:
+          name: space-escape-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: TOKEN_EXPIRE_HOURS
+        value: "168"
+      - key: ALLOWED_ORIGINS
+        sync: false   # you will be asked for this: the URL of your static site
+
+  # ---- Frontend (static site) ----
+  - type: web
+    name: space-escape-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: sh generate-config.sh
+    staticPublishPath: .
+    envVars:
+      - key: API_BASE_URL
+        sync: false   # you will be asked for this: the URL of the API service
